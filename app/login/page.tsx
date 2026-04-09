@@ -1,11 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTheme } from '@/components/ThemeProvider'
 import Image from 'next/image'
 
-export default function LoginPage() {
+function LoginPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { theme } = useTheme()
@@ -17,6 +17,9 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+
+  // keep hook usage to avoid lint error for now
+  void theme
 
   // Генерация капчи при загрузке страницы
   useEffect(() => {
@@ -87,7 +90,7 @@ export default function LoginPage() {
         setError(data.error || 'Ошибка авторизации')
         generateCaptcha()
       }
-    } catch (err) {
+    } catch {
       setError('Ошибка соединения с сервером')
       generateCaptcha()
     } finally {
@@ -100,16 +103,8 @@ export default function LoginPage() {
       <div className="max-w-md w-full space-y-8 bg-white dark:bg-gray-800 p-8 rounded-lg shadow-lg">
         <div className="flex flex-col items-center">
           <div className="flex items-center mb-4">
-            <Image
-              src="/logo.svg"
-              alt="Logo"
-              width={48}
-              height={48}
-              className="mr-3"
-            />
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-              Вход в систему
-            </h2>
+            <Image src="/logo.svg" alt="Logo" width={48} height={48} className="mr-3" />
+            <h2 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Вход в систему</h2>
           </div>
         </div>
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
@@ -121,10 +116,7 @@ export default function LoginPage() {
 
           {/* Капча - показывается перед полями логина и пароля */}
           <div className="space-y-2">
-            <label
-              htmlFor="captcha"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
+            <label htmlFor="captcha" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
               Капча: {captchaQuestion}
             </label>
             <input
@@ -148,10 +140,7 @@ export default function LoginPage() {
 
           {/* Логин */}
           <div>
-            <label
-              htmlFor="username"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
+            <label htmlFor="username" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
               Логин
             </label>
             <input
@@ -168,10 +157,7 @@ export default function LoginPage() {
 
           {/* Пароль */}
           <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
+            <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
               Пароль
             </label>
             <div className="mt-1 relative">
@@ -210,3 +196,10 @@ export default function LoginPage() {
   )
 }
 
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50 dark:bg-gray-900" />}>
+      <LoginPageContent />
+    </Suspense>
+  )
+}
