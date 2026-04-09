@@ -1,48 +1,55 @@
-# Статистика
+# Stat — Next.js + Supabase
 
-Веб-приложение для ведения статистики домашних игр.
+Приложение для ведения статистики домашних игр после полной миграции с SQLite на Supabase Postgres.
 
-## Технологии
+## Стек
 
-- **Next.js 16** (App Router)
-- **TypeScript**
-- **Tailwind CSS**
-- **better-sqlite3** (прямая работа с SQLite)
-- **SQLite**
+- Next.js 16 (App Router)
+- TypeScript
+- Supabase (Postgres + REST)
+- Tailwind CSS
 
-## Функциональность
+## Что изменилось
 
-- ✅ Управление игроками (CRUD)
-- ✅ Создание и управление игровыми сессиями
-- ✅ Учет бай-инов и кэшаутов
-- ✅ Статистика по игрокам (прибыль, винрейт, количество сессий)
+- Удалён legacy слой `better-sqlite3` + локальная `dev.db` как runtime storage.
+- Все route handlers работают только через Supabase.
+- Логика агрегаций вынесена в SQL views (`player_stats`, `session_player_bankroll`, `player_money_leaderboard`, `current_best_combo`).
+- Бизнес-логика доступа к данным вынесена в `lib/data/*`.
 
-## Установка и запуск
+## ENV
 
-1. Установите зависимости:
+Создайте `.env.local`:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
+```
+
+## Запуск
 
 ```bash
 npm install
-```
-
-2. База данных создается автоматически при первом запуске
-
-3. Запустите сервер разработки:
-
-```bash
 npm run dev
 ```
 
-Откройте [http://localhost:3000](http://localhost:3000) в браузере.
+## Схема БД
 
-## Структура проекта
+- Миграция схемы: `supabase/001_initial_schema.sql`
+- One-time импорт SQLite → Supabase: `scripts/migrate_sqlite_to_supabase.py`
 
-- `app/` - страницы и API routes Next.js
-- `lib/` - утилиты (работа с БД через better-sqlite3)
+```bash
+python3 scripts/migrate_sqlite_to_supabase.py
+```
 
-## Использование
+Дополнительно:
 
-1. **Игроки**: Добавьте игроков в разделе "Игроки"
-2. **Сессии**: Создайте игровую сессию, выберите участников
-3. **Бай-ины и кэшауты**: Добавляйте бай-ины и кэшауты для каждого игрока в сессии
-4. **Статистика**: Просматривайте общую статистику по всем игрокам
+- `SQLITE_PATH` — путь к legacy sqlite файлу (по умолчанию `./dev.db`)
+- `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY` — для REST-записи
+
+## Структура
+
+- `app/api/*` — тонкие route handlers
+- `lib/data/*` — data access layer
+- `lib/supabase/server.ts` — единая точка инициализации клиента
+- `supabase/*.sql` — DDL + views
+- `scripts/*` — служебная миграция legacy данных
