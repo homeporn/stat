@@ -1,24 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db, generateId, type Player } from '@/lib/db'
+import { createPlayer, listPlayers } from '@/lib/data/players'
 
 export async function GET() {
   try {
-    const players = db.prepare(`
-      SELECT * FROM players 
-      ORDER BY name ASC
-    `).all() as Player[]
-    
+    const players = await listPlayers()
     return NextResponse.json(players)
   } catch (error) {
-    console.error('Error fetching players:', error)
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-    return NextResponse.json(
-      { 
-        error: 'Failed to fetch players', 
-        details: errorMessage,
-      },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Failed to fetch players', details: error instanceof Error ? error.message : 'Unknown error' }, { status: 500 })
   }
 }
 
@@ -28,28 +16,12 @@ export async function POST(request: NextRequest) {
     const { name, nickname, emoji } = body
 
     if (!name || name.trim() === '') {
-      return NextResponse.json(
-        { error: 'Name is required' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Name is required' }, { status: 400 })
     }
 
-    const id = generateId()
-    const now = new Date().toISOString()
-
-    db.prepare(`
-      INSERT INTO players (id, name, nickname, emoji, createdAt, updatedAt)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(id, name.trim(), nickname?.trim() || null, emoji?.trim() || null, now, now)
-
-    const player = db.prepare('SELECT * FROM players WHERE id = ?').get(id) as Player
-
+    const player = await createPlayer({ name, nickname, emoji })
     return NextResponse.json(player, { status: 201 })
   } catch (error) {
-    console.error('Error creating player:', error)
-    return NextResponse.json(
-      { error: 'Failed to create player', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Failed to create player', details: error instanceof Error ? error.message : 'Unknown error' }, { status: 500 })
   }
 }
